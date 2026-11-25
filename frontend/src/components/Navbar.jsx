@@ -1,46 +1,50 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useEffect, useState } from "react";
-import logo from "../assets/logo/ags-logo-new-2026-Sp.png";
 import { FaBars, FaTimes, FaChevronDown } from "react-icons/fa";
+
+import logo from "../assets/logo/ags-logo-new-2026-Sp.png";
 import AuthDropdown from "./AuthDropdown";
+
+const mainItems = [
+  { name: "Home", path: "/" },
+  { name: "About", path: "/about" },
+  { name: "Sponsors", path: "/#sponsors" },
+];
+
+const dropdownItems = [
+  {
+    name: "Events",
+    items: [
+      { name: "Upcoming Events", path: "/events" },
+      { name: "Gallery", path: "/gallerypage" },
+    ],
+  },
+  {
+    name: "Membership",
+    items: [
+      { name: "Membership Info", path: "/membershipinfo" },
+      { name: "Member Dashboard", path: "/membershipdashboard" },
+      { name: "My Tickets", path: "/member/mytickets" },
+    ],
+  },
+  {
+    name: "More",
+    items: [
+      { name: "Our Team", path: "/ourteam" },
+      { name: "Contact Us", path: "/contact" },
+    ],
+  },
+];
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState(null);
   const [user, setUser] = useState(null);
+
   const navigate = useNavigate();
+  const location = useLocation();
 
-  const mainItems = [
-    { name: "Home", path: "/" },
-    { name: "About", path: "/about" },
-  ];
-
-  const dropdownItems = [
-    {
-      name: "Events",
-      items: [
-        { name: "Upcoming Events", path: "/events" },
-        /* { name: "Non-Member Tickets", path: "/events/find-ticket" }, */
-        { name: "Gallery", path: "/gallerypage" },
-      ],
-    },
-    {
-      name: "Membership",
-      items: [
-        { name: "Membership Info", path: "/membershipinfo" },
-        { name: "Member Dashboard", path: "/membershipdashboard" },
-        { name: "My Tickets", path: "/member/mytickets" },
-      ],
-    },
-    {
-      name: "More",
-      items: [
-        { name: "Our Team", path: "/ourteam" },
-        { name: "Contact Us", path: "/contact" },
-      ],
-    },
-  ];
-
+  // Load and synchronize logged-in user
   useEffect(() => {
     const loadUser = () => {
       try {
@@ -52,6 +56,7 @@ export default function Navbar() {
     };
 
     loadUser();
+
     window.addEventListener("storage", loadUser);
     window.addEventListener("authChanged", loadUser);
 
@@ -61,6 +66,25 @@ export default function Navbar() {
     };
   }, []);
 
+  // Scroll to Sponsors section on the Home page
+  useEffect(() => {
+    if (
+      location.pathname !== "/" ||
+      location.hash !== "#sponsors"
+    ) {
+      return;
+    }
+
+    const frameId = requestAnimationFrame(() => {
+      document.getElementById("sponsors")?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    });
+
+    return () => cancelAnimationFrame(frameId);
+  }, [location]);
+
   const closeMenus = () => {
     setIsOpen(false);
     setOpenDropdown(null);
@@ -69,54 +93,78 @@ export default function Navbar() {
   const handleLogout = () => {
     localStorage.removeItem("member");
     window.dispatchEvent(new Event("authChanged"));
+
     setUser(null);
     closeMenus();
     navigate("/");
   };
 
   return (
-  <header className="sticky top-0 z-50 border-b border-orange-100 bg-gradient-to-r from-orange-50 via-white to-green-50 shadow-sm">
+    <header className="sticky top-0 z-50 border-b border-orange-100 bg-gradient-to-r from-orange-50 via-white to-green-50 shadow-sm">
       <div className="relative z-10 mx-auto flex max-w-7xl items-center justify-between gap-3 px-3 py-2 md:px-4">
+
+        {/* AGS Logo */}
         <Link
           to="/"
-          className="flex min-w-0 flex-1 items-center md:flex-none"
+          className="flex min-w-0 flex-1 items-center lg:flex-none"
           onClick={closeMenus}
         >
           <img
             src={logo}
             alt="Airdrie Gujarati Samaj Logo"
-            className="h-[56px] w-auto max-w-[240px] object-contain transition duration-300 hover:scale-105 sm:h-[65px] md:h-[78px] md:max-w-none"
+            className="h-[56px] w-auto max-w-[240px] object-contain transition duration-300 hover:scale-105 sm:h-[65px] lg:h-[78px] lg:max-w-none"
           />
         </Link>
 
-        <nav className="hidden items-center gap-2 md:flex">
+        {/* Desktop Navigation */}
+        <nav
+          aria-label="Main navigation"
+          className="hidden items-center gap-1 lg:flex"
+        >
           {mainItems.map((item) => (
             <Link
               key={item.name}
               to={item.path}
-              className="rounded-md px-3 py-2 font-semibold text-gray-900 transition hover:bg-black/20 hover:text-white"
+              onClick={closeMenus}
+              className="whitespace-nowrap rounded-md px-3 py-2 font-semibold text-gray-900 transition hover:bg-orange-100 hover:text-[#d4503e]"
             >
               {item.name}
             </Link>
           ))}
 
+          {/* Desktop Dropdown Menus */}
           {dropdownItems.map((group) => (
             <div
               key={group.name}
               className="relative"
               onMouseEnter={() => setOpenDropdown(group.name)}
               onMouseLeave={() => setOpenDropdown(null)}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") {
+                  setOpenDropdown(null);
+                }
+              }}
             >
               <button
                 type="button"
-                className="flex items-center gap-1 rounded-md px-3 py-2 font-semibold text-gray-900 transition hover:bg-black/20 hover:text-white"
+                aria-expanded={openDropdown === group.name}
+                onFocus={() => setOpenDropdown(group.name)}
+                onClick={() => setOpenDropdown(group.name)}
+                className="flex items-center gap-1 whitespace-nowrap rounded-md px-3 py-2 font-semibold text-gray-900 transition hover:bg-orange-100 hover:text-[#d4503e]"
               >
                 {group.name}
-                <FaChevronDown size={12} />
+
+                <FaChevronDown
+                  size={12}
+                  aria-hidden="true"
+                  className={`transition-transform ${
+                    openDropdown === group.name ? "rotate-180" : ""
+                  }`}
+                />
               </button>
 
               {openDropdown === group.name && (
-                <div className="absolute left-0 top-full min-w-[210px] rounded-2xl bg-white p-2 shadow-xl">
+                <div className="absolute right-0 top-full min-w-[210px] rounded-2xl border border-orange-100 bg-white p-2 shadow-xl">
                   {group.items.map((item) => (
                     <Link
                       key={item.name}
@@ -132,18 +180,24 @@ export default function Navbar() {
             </div>
           ))}
 
+          {/* Desktop Account Menu */}
           <div className="ml-2 flex items-center gap-3">
             {user && (
-              <span className="hidden max-w-[120px] truncate text-sm font-medium text-gray-900 lg:block">
+              <span className="hidden max-w-[120px] truncate text-sm font-medium text-gray-900 xl:block">
                 Hi, {user.full_name || user.email}
               </span>
             )}
 
-            <AuthDropdown user={user} setUser={setUser} onLogout={handleLogout} />
+            <AuthDropdown
+              user={user}
+              setUser={setUser}
+              onLogout={handleLogout}
+            />
           </div>
         </nav>
 
-        <div className="relative z-30 flex shrink-0 items-center gap-2 md:hidden">
+        {/* Mobile and Tablet Controls */}
+        <div className="relative z-30 flex shrink-0 items-center gap-2 lg:hidden">
           <div className="relative">
             <AuthDropdown
               user={user}
@@ -156,7 +210,7 @@ export default function Navbar() {
           <button
             type="button"
             onClick={() => setIsOpen((prev) => !prev)}
-            className="rounded-md bg-white/40 p-2 text-gray-900 hover:bg-white/70"
+            className="rounded-md bg-white/40 p-2 text-gray-900 transition hover:bg-white/70"
             aria-label={isOpen ? "Close menu" : "Open menu"}
             aria-expanded={isOpen}
             aria-controls="mobile-menu"
@@ -166,50 +220,45 @@ export default function Navbar() {
         </div>
       </div>
 
+      {/* Mobile Navigation Menu */}
       {isOpen && (
-        <div
+        <nav
           id="mobile-menu"
-          className="relative z-20 max-h-[75vh] overflow-y-auto bg-white px-5 py-4 shadow-lg md:hidden"
+          aria-label="Mobile navigation"
+          className="relative z-20 max-h-[75vh] overflow-y-auto bg-white px-5 py-4 shadow-lg lg:hidden"
         >
-          <MobileLink to="/" label="Home" onClick={closeMenus} />
-          <MobileLink to="/about" label="About" onClick={closeMenus} />
+          {/* Home, About and Sponsors */}
+          {mainItems.map((item) => (
+            <MobileLink
+              key={item.name}
+              to={item.path}
+              label={item.name}
+              onClick={closeMenus}
+            />
+          ))}
 
-          <MobileSection title="Events" />
-          <MobileLink to="/events" label="Upcoming Events" onClick={closeMenus} />
-          <MobileLink
-            to="/events/find-ticket"
-            label="Non-Member Tickets"
-            onClick={closeMenus}
-          />
-          <MobileLink to="/gallerypage" label="Gallery" onClick={closeMenus} />
+          {/* Events, Membership and More */}
+          {dropdownItems.map((group) => (
+            <div key={group.name}>
+              <MobileSection title={group.name} />
 
-          <MobileSection title="Membership" />
-          <MobileLink
-            to="/membershipinfo"
-            label="Membership Info"
-            onClick={closeMenus}
-          />
-          <MobileLink
-            to="/membershipdashboard"
-            label="Member Dashboard"
-            onClick={closeMenus}
-          />
-          <MobileLink
-            to="/member/mytickets"
-            label="My Tickets"
-            onClick={closeMenus}
-          />
-
-          <MobileSection title="More" />
-          <MobileLink to="/ourteam" label="Our Team" onClick={closeMenus} />
-          <MobileLink to="/contact" label="Contact Us" onClick={closeMenus} />
+              {group.items.map((item) => (
+                <MobileLink
+                  key={item.name}
+                  to={item.path}
+                  label={item.name}
+                  onClick={closeMenus}
+                />
+              ))}
+            </div>
+          ))}
 
           {user && (
             <p className="mt-4 border-t pt-3 text-center text-sm text-gray-600">
               Logged in as {user.full_name || user.email}
             </p>
           )}
-        </div>
+        </nav>
       )}
     </header>
   );
@@ -217,7 +266,7 @@ export default function Navbar() {
 
 function MobileSection({ title }) {
   return (
-    <p className="mt-4 border-t pt-3 text-xs font-bold uppercase tracking-wide text-[#d4503e] first:mt-0 first:border-t-0 first:pt-0">
+    <p className="mt-4 border-t pt-3 text-xs font-bold uppercase tracking-wide text-[#d4503e]">
       {title}
     </p>
   );

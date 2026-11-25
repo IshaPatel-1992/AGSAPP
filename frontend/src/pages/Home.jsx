@@ -7,7 +7,10 @@ export default function Home() {
     <>
       <Hero />
       <AboutSection />
-      <Sponsors />
+
+      <div id="sponsors" className="scroll-mt-28">
+        <Sponsors />
+      </div>
     </>
   );
 }
