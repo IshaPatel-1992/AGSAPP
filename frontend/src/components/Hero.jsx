@@ -1,17 +1,18 @@
 import React from "react";
 import christmasBanner from "../assets/banners/ChristmasParty2026.png";
 
+
 export default function Hero() {
   return (
     <section className="bg-[#f2f7f3]">
       {/* Christmas Website Banner */}
       <img
         src={christmasBanner}
-        alt="AGS Christmas Eve Party 2026 — December 24, 6:30 PM onwards, featuring DJ Vaibhav"
+        alt="Airdrie Gujarati Samaj Christmas Eve Party 2026 featuring DJ Vaibhav"
         className="block h-auto w-full"
         fetchPriority="high"
-        width={2344}
-        height={746}
+        width={1920}
+        height={1080}
       />
 
       {/* Booking Status */}
